@@ -1,0 +1,42 @@
+version: "v0.4"
+project:
+  name: "Exact Preparation, Clock and Work Costs"
+  description: >-
+    Exact Pauli-rotation preparation costs realize an interval of asymptotic tensor-power rates at fixed one-copy cost. At fixed register size and cost, states with unit energy exhibit distinct rates, with the separation proved using an explicit AKS sorting-network bound.
+    For canonical plus-state clocks, fixed-gap feasibility is equivalent to a bounded finite coefficient condition, and arbitrary positive-gap feasibility is classified by the required gap group and its generator test. For extreme channels in the thermal model, attainment of optimal work is equivalent to a finite Newton-face positivity criterion on the signed energy table.
+  authors: ["Yu-Xuan Zhang"]
+  license: MIT
+  responsible_maintainers: ["Yu-Xuan Zhang"]
+classification:
+  arxiv: ["quant-ph"]
+sources:
+  - title: "Exact Preparation Costs of Tensor Powers"
+    authors: ["Yu-Xuan Zhang"]
+    id: "10.5281/zenodo.25293253"
+    location: "https://doi.org/10.5281/zenodo.25293253"
+    relationship: formalizes
+    type: technical-note
+    note: Formalizes results stated in version v1.
+  - title: "Exact Clock and Work Costs for Gibbs-Preserving Channels"
+    authors: ["Yu-Xuan Zhang"]
+    id: "10.5281/zenodo.25294305"
+    location: "https://doi.org/10.5281/zenodo.25294305"
+    relationship: formalizes
+    type: technical-note
+    note: Formalizes results stated in version v1.
+  - title: "AKS sorting networks"
+    type: software
+    location: "https://github.com/girving/aks/tree/c7fb62ed80a4a610f87f34db0082cadbd7c00c9f"
+    license: Apache-2.0
+    relationship: other
+    note: The fixed-register result uses the pinned sorting-network proof; the vendored source retains its own license.
+status:
+  scope: The Comparator checks five kernel-proved endpoints. It does not check a Schur uncomputability claim or an executable decision procedure.
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: agent
+      framework: ChatGPT
+      tool_setup: The formalization used Lean and Mathlib. AI helped translate source material into Lean.
+review:
+  status: "unchecked"

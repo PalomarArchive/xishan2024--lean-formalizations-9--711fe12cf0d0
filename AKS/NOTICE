@@ -1,0 +1,7 @@
+This directory contains a subset of AKS, upstream commit
+c7fb62ed80a4a610f87f34db0082cadbd7c00c9f.
+Source: https://github.com/girving/aks/tree/c7fb62ed80a4a610f87f34db0082cadbd7c00c9f
+The upstream source is licensed under Apache-2.0 (see LICENSE).
+The distributed files include compatibility changes for Lean 4.35.
+Stale proof-status comments were corrected in Bags/Source3.lean and
+Halver/Quotient.lean; those edits do not change any Lean declarations.

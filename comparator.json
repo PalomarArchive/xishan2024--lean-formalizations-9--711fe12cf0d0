@@ -1,0 +1,16 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Vienna16.Palomar.fixed_cost_interval",
+    "Vienna16.Palomar.fixed_register_separation",
+    "Vienna46.Palomar.fixed_gap_clock",
+    "Vienna46.Palomar.clock_gap_classification",
+    "Vienna46.Palomar.extreme_thermal_endpoint"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}
