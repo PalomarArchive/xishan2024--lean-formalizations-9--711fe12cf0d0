@@ -1,5 +1,6 @@
 module
 public import Vienna46.SchurRawTotalize
+public import Vienna46.SchurBudgetReindex
 
 @[expose] public section
 namespace Vienna46
@@ -9,20 +10,19 @@ def RationalCorrelation (n : ℕ) (M : SchurRawMatrix) : Prop :=
   0 < n ∧ M.length = n ∧ (∀ r ∈ M, r.length = n) ∧
   (ratMatrixRealize (M.value n)).PosDef ∧ ∀ i : Fin n, M.value n i i = (1,0)
 
-noncomputable def schurInput {n : ℕ} {I : Type} (M : SchurRawMatrix) (e : Fin n ≃ I) :
-    I × I → ℂ :=
-  fun x => (M.value n (e.symm x.1) (e.symm x.2)).realize
+noncomputable def schurInput (n : ℕ) (M : SchurRawMatrix) : Fin n × Fin n → ℂ :=
+  fun x => (M.value n x.1 x.2).realize
 
 def RationalWorkProgram (p : RawWorkInput → Part SchurRawRat) : Prop :=
   ∀ (n : ℕ) (M : SchurRawMatrix), RationalCorrelation n M →
-    ∀ (ε : SchurRawRat), 0 < ε.value → ∀ (I : Type) [Fintype I] (e : Fin n ≃ I),
-      ∃ z ∈ p (n,ε,M), |(z.value : ℝ) - schurPhysicalInfimum (schurInput M e)| ≤ (ε.value : ℝ)
+    ∀ (ε : SchurRawRat), 0 < ε.value →
+      ∃ z ∈ p (n,ε,M), |(z.value : ℝ) - schurPhysicalInfimum (schurInput n M)| ≤ (ε.value : ℝ)
 
 def RationalZeroProgram (infimum : Bool) (p : RawZeroInput → Part Bool) : Prop :=
   ∀ (n : ℕ) (M : SchurRawMatrix), RationalCorrelation n M →
-    ∀ (I : Type) [Fintype I] (e : Fin n ≃ I), ∃ z ∈ p (n,M), (z = true ↔
-      if infimum then schurPhysicalInfimum (schurInput M e) = 0
-      else Nonempty (SchurPhysicalBudget I (schurPhysicalChoi (schurInput M e)) 0))
+    ∃ z ∈ p (n,M), (z = true ↔
+      if infimum then schurPhysicalInfimum (schurInput n M) = 0
+      else Nonempty (SchurPhysicalBudget (Fin n) (schurPhysicalChoi (schurInput n M)) 0))
 
 def correlationTest (a : RawZeroInput) : Bool :=
   if 0 < a.1 ∧ a.2.length = a.1 ∧ (∀ r ∈ a.2, r.length = a.1) then a.2.valid a.1 else false
@@ -65,7 +65,7 @@ theorem RationalWorkProgram.total {p : RawWorkInput → Part SchurRawRat} (hp : 
   have ht : ∀ a, workTest a = true → (p a).Dom := by
     rintro ⟨n,ε,M⟩ h
     obtain ⟨he,hM⟩ := (workTest_iff _ _ _).mp h
-    obtain ⟨_,⟨hd,_⟩,_⟩ := hc n M hM ε he (Fin n) (Equiv.refl _)
+    obtain ⟨_,⟨hd,_⟩,_⟩ := hc n M hM ε he
     exact hd
   refine ⟨_,totalizeOracle_computable p workTest ht SchurRawRat.zero hp workTest_prim.to_comp,?_⟩
   intro g n M hm
@@ -73,11 +73,12 @@ theorem RationalWorkProgram.total {p : RawWorkInput → Part SchurRawRat} (hp : 
     rw [SchurRawGame.toleranceRaw_value]
     positivity
   have hM := g.grid_correlation n M hm
-  obtain ⟨z,hz,ha⟩ := hc _ M hM _ he g.L g.labelEquiv
+  obtain ⟨z,hz,ha⟩ := hc _ M hM _ he
   have hv := (workTest_iff _ _ _).mpr ⟨he,hM⟩
   have heq := Part.mem_unique (totalizeOracle_mem p workTest ht SchurRawRat.zero _ hv) hz
   rw [heq]
-  rw [SchurRawGame.toleranceRaw_value] at ha
+  rw [← schurInfimum_reindex g.labelEquiv.symm (schurInput g.labelSize M),
+      SchurRawGame.toleranceRaw_value] at ha
   push_cast at ha
   exact ha
 
@@ -86,15 +87,17 @@ theorem RationalZeroProgram.total {p : RawZeroInput → Part Bool} {b : Bool} (h
     ∃ f : RawZeroInput → Bool, Computable f ∧ RawZeroAccurate b f := by
   have ht : ∀ a, correlationTest a = true → (p a).Dom := by
     rintro ⟨n,M⟩ h
-    obtain ⟨_,⟨hd,_⟩,_⟩ := hc n M ((correlationTest_iff _ _).mp h) (Fin n) (Equiv.refl _)
+    obtain ⟨_,⟨hd,_⟩,_⟩ := hc n M ((correlationTest_iff _ _).mp h)
     exact hd
   refine ⟨_,totalizeOracle_computable p correlationTest ht false hp correlationTest_prim.to_comp,?_⟩
   intro g n M hm
   have hM := g.grid_correlation n M hm
-  obtain ⟨z,hz,ha⟩ := hc _ M hM g.L g.labelEquiv
+  obtain ⟨z,hz,ha⟩ := hc _ M hM
   have hv := (correlationTest_iff _ _).mpr hM
   have heq := Part.mem_unique (totalizeOracle_mem p correlationTest ht false _ hv) hz
   rw [heq]
+  rw [← schurInfimum_reindex g.labelEquiv.symm (schurInput g.labelSize M),
+      ← schurBudget_reindex_iff g.labelEquiv.symm (schurInput g.labelSize M)] at ha
   exact ha
 
 end Vienna46
