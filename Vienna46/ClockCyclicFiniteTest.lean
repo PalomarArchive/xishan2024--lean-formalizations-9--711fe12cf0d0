@@ -20,9 +20,9 @@ theorem plusClock_cyclic_iff_fixedGapFiniteCoefficientTest
   (plusClock_cyclic_generator_iff e J b hb hgen).trans
     (plusClock_iff_fixedGapFiniteCoefficientTest Q P hb J)
 
-/-- If the finite test at the generator succeeds, searching the finitely
-many submultiple gaps at smaller copy counts finds a globally optimal
-copy count among all positive gaps. -/
+/-- If the finite test at the generator succeeds, a globally minimal feasible copy count
+among all positive gaps is attained by one of the finitely many candidate copy-count
+and submultiple-gap pairs. -/
 theorem plusClock_cyclic_optimum_of_fixedGapFiniteCoefficientTest {s : A → ℕ}
     (Q : ClockGrid e b A M) (P : TotalClockGrid e b Q T) (hb : 0<b)
     (J : Matrix (ι×ι) (ι×ι) ℂ) (hgen : requiredGapGroup e J=energyLattice b)

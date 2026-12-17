@@ -2,8 +2,8 @@ version: "v0.4"
 project:
   name: "Exact Preparation, Clock and Work Costs"
   description: >-
-    Exact Pauli-rotation preparation costs realize an interval of asymptotic tensor-power rates at fixed one-copy cost. At fixed register size and cost, states with unit energy exhibit distinct rates, with the separation proved using an explicit AKS sorting-network bound.
-    For canonical plus-state clocks, fixed-gap feasibility is equivalent to a bounded finite coefficient condition, and arbitrary positive-gap feasibility is classified by the required gap group and its generator test. For extreme channels in the thermal model, attainment of optimal work is equivalent to a finite Newton-face positivity criterion on the signed energy table.
+    Exact Pauli-rotation preparation costs realize an interval of asymptotic tensor-power rates at fixed one-copy cost. For sufficiently large one-copy preparation cost c, normalized states on ⌈c²⌉ qubits with that same cost can have distinct asymptotic preparation rates, as shown by explicit bounds using an AKS sorting network.
+    For canonical plus-state clocks, fixed-gap feasibility is equivalent to a bounded finite coefficient condition, and arbitrary positive-gap feasibility is classified by the required gap group and its generator test. For extreme channels admitting a single-level Gram certificate under the stated thermal-model hypotheses, optimal work is attained if and only if the signed energy table satisfies a finite Newton-face positivity criterion.
   authors: ["Yu-Xuan Zhang"]
   license: MIT
   responsible_maintainers: ["Yu-Xuan Zhang"]
@@ -37,6 +37,7 @@ automation:
   methods:
     - method: agent
       framework: ChatGPT
-      tool_setup: The formalization used Lean and Mathlib. AI helped translate source material into Lean.
+      tool_setup: The formalization used Lean and Mathlib. AI’s role was to help translate the source material into Lean.
+      prompting_notes: Mathematical scope and source interpretation were guided by the maintainer.
 review:
   status: "maintainer-reviewed"

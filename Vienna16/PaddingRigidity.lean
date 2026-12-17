@@ -146,7 +146,8 @@ theorem prepCost_head_le_short_padded_circuit {h : ℕ} {w : State 1} (hw : ener
   have HH := projected_padding_cost_two_le (show U ∈ Set.Icc 0 (Real.pi/2) from ⟨hU0,hU.le⟩)
   linarith
 
-/-- Exact padded one-qubit preparation does not reduce the cost below π/2. -/
+/-- If the exact preparation cost of a normalized one-qubit state padded with qubits
+in the |0⟩ state is below π/2, it equals the cost of preparing the unpadded state. -/
 theorem exact_oneQubit_padded_rigidity {h : ℕ} (w : State 1) (hw : energy w = 1)
     (hshort : prepCost (tensor w (zeroKet h)) < Real.pi/2) :
     prepCost (tensor w (zeroKet h)) = prepCost w := by

@@ -81,8 +81,9 @@ theorem bernsteinFromBins_choi (B : ClockBins ι A M m)
     ← Finset.mul_sum, (mul_right_injective₀ hc).eq_iff]
   constructor <;> intro H x y <;> simpa only [Fintype.sum_prod_type] using H x y
 
-/-- Exact correspondence for each fixed copy count. Quantification over
-arbitrary degree is the remaining finite-decision question, not assumed here. -/
+/-- This lemma gives the Gram–Bernstein correspondence at a fixed copy count.
+The finite feasibility criterion for a fixed positive gap, without fixing the copy count,
+is proved separately. -/
 theorem plusClock_gram_iff_bernstein (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T) (hΔ : 0 < Δ)
     (J : Matrix (ι × ι) (ι × ι) ℂ) :
     (∃ S dim, Nonempty (GramCertificate (oneLevelClock e (plusPop m Δ) J) S dim)) ↔

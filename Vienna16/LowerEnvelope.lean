@@ -44,8 +44,8 @@ theorem arsinh_div_sqrt_two_pi_le_log (L p δ : ℝ) (hL : 0 < L)
       rw [hc]
       ring
 
-/-- The exact rotation-cost estimate is the remaining input in this reduction;
-this is not an unconditional lower-envelope theorem. -/
+/-- This reduction derives the copy-cost lower envelope from the single-copy
+rotation-cost estimate, taken here as a hypothesis. -/
 theorem copy_lower_envelope_of_cost_estimate {m : ℕ} (v : State m)
     (hv : energy v = 1) (p : ℝ) (hp : ∀ b, ‖v b‖ ≤ p)
     (hd : min (prepCost v) |prepCost v - Real.pi / 2| ≤
