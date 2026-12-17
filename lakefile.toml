@@ -38,6 +38,16 @@ name = "MIPRE"
 globs = ["MIPRE.+"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 
+[[lean_lib]]
+name = "MIPStarRE"
+globs = ["MIPStarRE.+"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "V9Upstream"
+globs = ["V9Upstream.+"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
