@@ -20,6 +20,19 @@ name = "Challenge"
 [[lean_lib]]
 name = "Solution"
 
+[[lean_lib]]
+name = "Foundation"
+globs = ["Foundation.+"]
+leanOptions = { autoImplicit = false }
+
+[[lean_lib]]
+name = "POLY"
+globs = ["POLY.+"]
+
+[[lean_lib]]
+name = "TauCeti"
+globs = ["TauCeti.+"]
+
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
