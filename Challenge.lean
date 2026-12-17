@@ -1,4 +1,6 @@
 module
+public import Mathlib.Computability.Partrec
+public import Mathlib.Computability.Primrec.List
 public import Mathlib.Data.FinEnum
 public import Mathlib.RingTheory.Localization.Integral
 public import Mathlib.Analysis.Complex.Trigonometric
@@ -856,5 +858,100 @@ theorem fixed_gap_minimum :
         (ans = none ↔ ∀ n, ¬ PlusClockFeasible e J n Δ) ∧
           ∀ n, ans = some n ↔ PlusClockFeasible e J n Δ ∧
             ∀ m < n, ¬ PlusClockFeasible e J m Δ := by
+  sorry
+end Vienna46.Palomar
+
+namespace Vienna46
+open scoped ComplexOrder Matrix BigOperators
+structure SchurPhysicalBudget (I : Type) [Fintype I]
+    (J : Matrix (I × I) (I × I) ℂ) (w : ℝ) where
+  Occupied : Type
+  Physical : Type
+  [occupied_finite : Fintype Occupied]
+  [physical_finite : Fintype Physical]
+  [physical_nonempty : Nonempty Physical]
+  data : GramData I Unit Occupied
+  system_zero : ∀ i, data.systemEnergy i = 0
+  clock_zero : data.clockOverlap = spectralOverlap (fun _ : Unit => 0) (fun _ _ => 1)
+  clock_weight : data.clockWeight () = 1
+  target : data.choi = J
+  energy : Physical → ℝ
+  occ : Occupied ↪ Physical
+  occupied_energy : ∀ h, energy (occ h) = data.auxiliaryEnergy h
+  occupied_pos : ∀ h, 0 < data.auxiliaryWeight h
+  occupied_sum : ∑ h, data.auxiliaryWeight h = 1
+  work_nonneg : 0 ≤ w
+  dominance : ∀ x, Real.exp (-w) * occupiedPopulation occ data.auxiliaryWeight x ≤ gibbsPopulation 1 energy x
+  certificate : GramCertificate data (physicalEnvSupport (fun _ : Unit => 0) energy)
+    (jointEnvDim (fun _ : Unit => 0) energy)
+variable {I : Type} [Fintype I]
+noncomputable def schurPhysicalChoi (F : I × I → ℂ) : Matrix (I × I) (I × I) ℂ := by
+  classical
+  exact fun x y => if x.1 = x.2 ∧ y.1 = y.2 then F (x.1,y.1) else 0
+noncomputable def schurPhysicalInfimum (F : I × I → ℂ) : ℝ :=
+  sInf {w | Nonempty (SchurPhysicalBudget I (schurPhysicalChoi F) w)}
+def SchurRatComplex := ℚ × ℚ
+
+namespace SchurRatComplex
+noncomputable def realize (z : SchurRatComplex) : ℂ := ⟨z.1,z.2⟩
+end SchurRatComplex
+abbrev SchurRatMatrix (n : ℕ) := Fin n → Fin n → SchurRatComplex
+
+noncomputable def ratMatrixRealize (M : SchurRatMatrix n) : Matrix (Fin n) (Fin n) ℂ :=
+  Matrix.of fun i j => (M i j).realize
+abbrev SchurRawRat := ℕ × ℕ × ℕ
+
+namespace SchurRawRat
+def pos (x : SchurRawRat) := x.1
+def neg (x : SchurRawRat) := x.2.1
+def den (x : SchurRawRat) := x.2.2 + 1
+def value (x : SchurRawRat) : ℚ := ((x.pos : ℚ) - (x.neg : ℚ)) / x.den
+
+def zero : SchurRawRat := (0,0,0)
+end SchurRawRat
+abbrev SchurRawC := SchurRawRat × SchurRawRat
+
+namespace SchurRawC
+def value (z : SchurRawC) : SchurRatComplex := (z.1.value,z.2.value)
+def zero : SchurRawC := (SchurRawRat.zero,SchurRawRat.zero)
+end SchurRawC
+abbrev SchurRawMatrix := List (List SchurRawC)
+
+namespace SchurRawMatrix
+def entry (M : SchurRawMatrix) (i j : ℕ) : SchurRawC :=
+  (M.getD i []).getD j SchurRawC.zero
+def value (n : ℕ) (M : SchurRawMatrix) : SchurRatMatrix n :=
+  fun i j => (M.entry i.val j.val).value
+end SchurRawMatrix
+abbrev RawWorkInput := ℕ × SchurRawRat × SchurRawMatrix
+abbrev RawZeroInput := ℕ × SchurRawMatrix
+def RationalCorrelation (n : ℕ) (M : SchurRawMatrix) : Prop :=
+  0 < n ∧ M.length = n ∧ (∀ r ∈ M, r.length = n) ∧
+  (ratMatrixRealize (M.value n)).PosDef ∧ ∀ i : Fin n, M.value n i i = (1,0)
+
+noncomputable def schurInput (n : ℕ) (M : SchurRawMatrix) : Fin n × Fin n → ℂ :=
+  fun x => (M.value n x.1 x.2).realize
+
+def RationalWorkProgram (p : RawWorkInput → Part SchurRawRat) : Prop :=
+  ∀ (n : ℕ) (M : SchurRawMatrix), RationalCorrelation n M →
+    ∀ (ε : SchurRawRat), 0 < ε.value →
+      ∃ z ∈ p (n,ε,M), |(z.value : ℝ) - schurPhysicalInfimum (schurInput n M)| ≤ (ε.value : ℝ)
+
+def RationalZeroProgram (infimum : Bool) (p : RawZeroInput → Part Bool) : Prop :=
+  ∀ (n : ℕ) (M : SchurRawMatrix), RationalCorrelation n M →
+    ∃ z ∈ p (n,M), (z = true ↔
+      if infimum then schurPhysicalInfimum (schurInput n M) = 0
+      else Nonempty (SchurPhysicalBudget (Fin n) (schurPhysicalChoi (schurInput n M)) 0))
+end Vienna46
+
+namespace Vienna46.Palomar
+theorem no_clock_work_approximation :
+    ¬ ∃ f : RawWorkInput → Part SchurRawRat, Partrec f ∧ RationalWorkProgram f := by
+  sorry
+theorem no_clock_zero_attainment :
+    ¬ ∃ f : RawZeroInput → Part Bool, Partrec f ∧ RationalZeroProgram false f := by
+  sorry
+theorem no_clock_zero_infimum :
+    ¬ ∃ f : RawZeroInput → Part Bool, Partrec f ∧ RationalZeroProgram true f := by
   sorry
 end Vienna46.Palomar

@@ -31,7 +31,6 @@ sources:
     relationship: other
     note: The fixed-register result uses the pinned sorting-network proof; the vendored source retains its own license.
 status:
-  scope: The Comparator checks thirteen kernel-proved endpoints. It does not check a Schur uncomputability claim or an executable decision procedure.
   axioms: ["propext", "Classical.choice", "Quot.sound"]
 automation:
   methods:

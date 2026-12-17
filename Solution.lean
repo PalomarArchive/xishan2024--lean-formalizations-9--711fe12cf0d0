@@ -1,4 +1,6 @@
 module
+public import Vienna46.SchurRationalPrograms
+public import Vienna46.SchurMIPREMainTheorem
 public import Vienna46.ClockMinimum
 public import Vienna16.Manuscript
 public import Vienna46.ManuscriptFixedClock
@@ -147,4 +149,19 @@ theorem fixed_gap_minimum :
   refine ⟨fun G M dJ hv => clockMinimum G M dJ hv, ?_⟩
   intro ι A T _ _ _ e Δ M Q P hΔ J h
   exact fixedGap_algebraic_minimum Q P hΔ J h
+end Vienna46.Palomar
+
+namespace Vienna46.Palomar
+theorem no_clock_work_approximation :
+    ¬ ∃ f : RawWorkInput → Part SchurRawRat, Partrec f ∧ RationalWorkProgram f := by
+  rintro ⟨f,hf,h⟩
+  exact noClock_uniform_work_approximation (h.total hf)
+theorem no_clock_zero_attainment :
+    ¬ ∃ f : RawZeroInput → Part Bool, Partrec f ∧ RationalZeroProgram false f := by
+  rintro ⟨f,hf,h⟩
+  exact noClock_uniform_zero_attainment (h.total hf)
+theorem no_clock_zero_infimum :
+    ¬ ∃ f : RawZeroInput → Part Bool, Partrec f ∧ RationalZeroProgram true f := by
+  rintro ⟨f,hf,h⟩
+  exact noClock_uniform_zero_infimum (h.total hf)
 end Vienna46.Palomar

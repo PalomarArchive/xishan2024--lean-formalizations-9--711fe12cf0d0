@@ -15,7 +15,10 @@
     "Vienna46.Palomar.extreme_thermal_endpoint",
     "Vienna46.Palomar.fixed_clock_work_and_endpoints",
     "Vienna46.Palomar.extreme_fixed_clock_work",
-    "Vienna46.Palomar.fixed_gap_minimum"
+    "Vienna46.Palomar.fixed_gap_minimum",
+    "Vienna46.Palomar.no_clock_work_approximation",
+    "Vienna46.Palomar.no_clock_zero_attainment",
+    "Vienna46.Palomar.no_clock_zero_infimum"
   ],
   "permitted_axioms": [
     "propext",
