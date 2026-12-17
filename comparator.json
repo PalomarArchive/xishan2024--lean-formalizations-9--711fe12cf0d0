@@ -2,11 +2,19 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
+    "Vienna16.Palomar.copy_growth",
+    "Vienna16.Palomar.basis_ray_copy_cost",
+    "Vienna16.Palomar.nonbasis_growth",
+    "Vienna16.Palomar.no_common_growth_profile",
+    "Vienna16.Palomar.exact_upper_envelope",
+    "Vienna16.Palomar.exact_lower_envelope",
     "Vienna16.Palomar.fixed_cost_interval",
     "Vienna16.Palomar.fixed_register_separation",
     "Vienna46.Palomar.fixed_gap_clock",
     "Vienna46.Palomar.clock_gap_classification",
-    "Vienna46.Palomar.extreme_thermal_endpoint"
+    "Vienna46.Palomar.extreme_thermal_endpoint",
+    "Vienna46.Palomar.fixed_clock_work_and_endpoints",
+    "Vienna46.Palomar.extreme_fixed_clock_work"
   ],
   "permitted_axioms": [
     "propext",

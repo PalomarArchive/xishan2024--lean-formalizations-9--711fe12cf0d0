@@ -1,5 +1,7 @@
 module
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
@@ -11,7 +13,8 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 @[expose] public section
 open scoped Matrix ComplexOrder BigOperators Polynomial
-open Set Polynomial
+open Set Polynomial Filter Topology
+open scoped Asymptotics
 namespace Vienna16
 abbrev Bits (m : ℕ) := Fin m → Bool
 abbrev State (m : ℕ) := Bits m → ℂ
@@ -96,6 +99,10 @@ def RatesOnLargeRegisters (c x : ℝ) : Prop :=
 noncomputable def separationRateCoefficient (A : ℝ) : ℝ :=
   121*(27+256*A)*Real.pi
 def aksComparatorConstant : ℕ := 705 * 10 ^ 61
+noncomputable def amplitudeOne {m : ℕ} (v : State m) : ℝ := ∑ b, ‖v b‖
+def costsAt (n : ℕ) (c : ℝ) : Set ℝ :=
+  {r | ∃ (m : ℕ) (v : State m), 0 < m ∧ energy v = 1 ∧ prepCost v = c ∧
+    r = prepCost (copies v n)}
 end Vienna16
 namespace Vienna46
 abbrev Branch (ι κ η : Type) := ι × κ × η
@@ -114,9 +121,6 @@ variable {ι κ η ε : Type} [Fintype ι] [Fintype κ] [Fintype η]
 noncomputable def spectralOverlap [Fintype ε] (energy : ε → ℝ)
     (clockVector : κ → ε → ℂ) (a : ℝ) (l l' : κ) : ℂ :=
   ∑ q, if energy q = a then clockVector l q * star (clockVector l' q) else 0
-end
-section
-variable {ι κ η ε : Type} [Fintype ι] [Fintype κ] [Fintype η]
 noncomputable def projectedInputGram (d : GramData ι κ η) (g : ℝ)
     (r r' : Branch ι κ η) : ℂ := by
   classical
@@ -124,27 +128,15 @@ noncomputable def projectedInputGram (d : GramData ι κ η) (g : ℝ)
   if r.1 = r'.1 ∧ r.2.2 = r'.2.2 then
     d.clockOverlap (g - d.systemEnergy r.1 - d.auxiliaryEnergy r.2.2) r.2.1 r'.2.1
   else 0
-end
-section
-variable {ι κ η ε : Type} [Fintype ι] [Fintype κ] [Fintype η]
 abbrev GramFamily (ι κ η : Type) := ℝ → Matrix (Row ι κ η) (Row ι κ η) ℂ
-end
-section
-variable {ι κ η ε : Type} [Fintype ι] [Fintype κ] [Fintype η]
 def IsometryEquation (d : GramData ι κ η) (G : GramFamily ι κ η) : Prop :=
   ∀ (g : ℝ) (r r' : Branch ι κ η),
     (∑ j, G (g - d.systemEnergy j) (r,j) (r',j)) = projectedInputGram d g r r'
-end
-section
-variable {ι κ η ε : Type} [Fintype ι] [Fintype κ] [Fintype η]
 noncomputable def outputChoi (d : GramData ι κ η) (support : Finset ℝ)
     (G : GramFamily ι κ η) : Matrix (ι × ι) (ι × ι) ℂ :=
   fun x y => ∑ z ∈ support, ∑ l, ∑ h,
     ((d.clockWeight l * d.auxiliaryWeight h : ℝ) : ℂ) *
       G z (row x.1 l h x.2) (row y.1 l h y.2)
-end
-section
-variable {ι κ η ε : Type} [Fintype ι] [Fintype κ] [Fintype η]
 structure GramCertificate (d : GramData ι κ η) (support : Finset ℝ)
     (dim : ℝ → ℕ) where
   family : GramFamily ι κ η
@@ -161,9 +153,6 @@ structure ThermalTarget (ι κ : Type) where
   clockOverlap : ℝ → κ → κ → ℂ
   clockWeight : κ → ℝ
   choi : Matrix (ι × ι) (ι × ι) ℂ
-end
-section
-variable {ι κ ε : Type} [Fintype ι] [Fintype κ] [Fintype ε] [Nonempty ε]
 def ThermalTarget.matches {η : Type} (T : ThermalTarget ι κ) (d : GramData ι κ η) : Prop :=
   d.systemEnergy = T.systemEnergy ∧ d.clockOverlap = T.clockOverlap ∧
   d.clockWeight = T.clockWeight ∧ d.choi = T.choi
@@ -186,16 +175,10 @@ noncomputable def clockChoiInputTrace :
   toFun C := Matrix.of fun i j => ∑ k, C (i,k) (j,k)
   map_add' A B := by ext i j; simp [Finset.sum_add_distrib]
   map_smul' a A := by ext i j; simp [Finset.mul_sum]
-end
-section
-variable {ι q : Type} [Fintype ι] [Fintype q]
 def ClockChoiChannels (ι : Type) [Fintype ι] :
     Set (Matrix (ι×ι) (ι×ι) ℂ) := by
   classical
   exact {C | C.PosSemidef ∧ clockChoiInputTrace C=1}
-end
-section
-variable {ι q : Type} [Fintype ι] [Fintype q]
 def ClockChoiExtreme (J : Matrix (ι×ι) (ι×ι) ℂ) : Prop :=
   J∈ClockChoiChannels ι ∧
     ∀ A∈ClockChoiChannels ι, ∀ B∈ClockChoiChannels ι, ∀ a b : ℝ,
@@ -217,9 +200,6 @@ section
 variable {D η A : Type} [Fintype D]
 noncomputable def occupiedPopulation (occ : η ↪ D) (p : η → ℝ) : D → ℝ :=
   Function.extend occ p 0
-end
-section
-variable {D η A : Type} [Fintype D]
 noncomputable def gibbsPopulation (β : ℝ) (b : D → ℝ) (j : D) : ℝ :=
   Real.exp (-β * b j) / partition β (eigenbasisTable b)
 end
@@ -244,6 +224,29 @@ def PhysicalBudget (T : ThermalTarget ι κ) (a : ε → ℝ) (β c : ℝ) : Pro
     (∀ h, 0 < d.auxiliaryWeight h) ∧ (∑ h, d.auxiliaryWeight h) = 1 ∧
     (∀ j, occupiedPopulation occ d.auxiliaryWeight j ≤ c*gibbsPopulation β b j) ∧
     Nonempty (GramCertificate d (physicalEnvSupport a b) (jointEnvDim a b))
+end
+section
+variable {ι κ η ε : Type} [Fintype ι] [Fintype κ] [Fintype η] [Fintype ε]
+noncomputable def gramRankPartition (β : ℝ) (G : GramFamily ι κ η) (S : Finset ℝ) : ℝ :=
+  ∑ z ∈ S, (G z).rank * Real.exp (-β * z)
+def ThermalRatio (T : ThermalTarget ι κ) (a : ε → ℝ) (β t : ℝ) : Prop :=
+  ∃ (η : Type) (_ : Fintype η) (_ : Nonempty η) (d : GramData ι κ η)
+    (G : GramFamily ι κ η) (S : Finset ℝ),
+    T.matches d ∧ d.auxiliaryWeight = gibbsPopulation β d.auxiliaryEnergy ∧
+    (∀ z ∉ S, G z = 0) ∧ (∀ z, (G z).PosSemidef) ∧
+    IsometryEquation d G ∧ outputChoi d S G = d.choi ∧
+    t = gramRankPartition β G S /
+      (partition β (eigenbasisTable a)*partition β (eigenbasisTable d.auxiliaryEnergy))
+def ThermalSaturated (T : ThermalTarget ι κ) (a : ε → ℝ) (β c : ℝ) : Prop :=
+  ∃ (η D : Type) (_ : Fintype η) (_ : Fintype D) (_ : Nonempty η) (_ : Nonempty D)
+    (d : GramData ι κ η) (G : GramFamily ι κ η) (S : Finset ℝ) (b : D → ℝ) (occ : η ↪ D),
+    T.matches d ∧ (∀ h, b (occ h) = d.auxiliaryEnergy h) ∧
+    d.auxiliaryWeight = gibbsPopulation β d.auxiliaryEnergy ∧
+    (∀ z ∉ S, G z = 0) ∧ (∀ z, (G z).PosSemidef) ∧
+    IsometryEquation d G ∧ outputChoi d S G = d.choi ∧
+    (∀ z, (G z).rank = jointEnvDim a b z) ∧
+    gramRankPartition β G S =
+      partition β (eigenbasisTable a)*partition β (eigenbasisTable d.auxiliaryEnergy)*c
 end
 abbrev RationalEnergyTable := AddMonoidAlgebra ℚ ℝ
 noncomputable def rationalCastTable : RationalEnergyTable →+* EnergyTable :=
@@ -300,28 +303,13 @@ section
 variable {ι : Type} [Fintype ι]
 noncomputable def plusPop (m : ℕ) (Δ a : ℝ) : ℝ :=
   (spectralOverlap (plusEnergy (m := m) Δ) (plusState m) a () ()).re
-end
-section
-variable {ι : Type} [Fintype ι]
 abbrev PlusClockFeasible (e : ι → ℝ) (J : Matrix (ι × ι) (ι × ι) ℂ) (m : ℕ) (Δ : ℝ) : Prop :=
   ∃ S dim, Nonempty (GramCertificate (oneLevelClock e (plusPop m Δ) J) S dim)
-end
-section
-variable {ι : Type} [Fintype ι]
 def bohrGap (e : ι → ℝ) (x : ι × ι) : ℝ := e x.1 - e x.2
-end
-section
-variable {ι : Type} [Fintype ι]
 def requiredGapDiff (e : ι → ℝ) (J : Matrix (ι × ι) (ι × ι) ℂ) : Set ℝ :=
   {v | ∃ x y, J x y ≠ 0 ∧ v = bohrGap e x - bohrGap e y}
-end
-section
-variable {ι : Type} [Fintype ι]
 def requiredGapGroup (e : ι → ℝ) (J : Matrix (ι × ι) (ι × ι) ℂ) : AddSubgroup ℝ :=
   AddSubgroup.closure (requiredGapDiff e J)
-end
-section
-variable {ι : Type} [Fintype ι]
 def energyLattice (Δ : ℝ) : AddSubgroup ℝ where
   carrier := {x | ∃ n : ℤ, x = (n : ℝ)*Δ}
   zero_mem' := ⟨0,by simp⟩
@@ -360,14 +348,8 @@ def clockCongruenceSetoid (f : U → ℝ) (Δ : ℝ) : Setoid U where
       push_cast
       rw [add_mul]
       linarith
-end
-section
-variable {U : Type}
 def ClockCongruenceClass (f : U → ℝ) (Δ : ℝ) : Type :=
   Quotient (clockCongruenceSetoid f Δ)
-end
-section
-variable {U : Type}
 variable {ι A : Type} [Fintype ι] [Fintype A]
 def concreteClockGapValue (e : ι → ℝ) (x : ι×ι) : ℝ := e x.1-e x.2
 end
@@ -381,26 +363,14 @@ section
 variable {U : Type}
 noncomputable def clockClassRep (f : U → ℝ) (Δ : ℝ) (a : ClockCongruenceClass f Δ) : ℝ :=
   f (Quotient.out a)
-end
-section
-variable {U : Type}
 def clockClassLoc (f : U → ℝ) (Δ : ℝ) (x : U) : ClockCongruenceClass f Δ :=
   Quotient.mk (clockCongruenceSetoid f Δ) x
-end
-section
-variable {U : Type}
 theorem clockClassRep_exists_quotient (f : U → ℝ) (Δ : ℝ) (x : U) :
     ∃ n : ℤ, f x - clockClassRep f Δ (clockClassLoc f Δ x) = (n:ℝ)*Δ := by
   have H := (Quotient.out_eq (clockClassLoc f Δ x)).symm
   exact @Quotient.exact U (clockCongruenceSetoid f Δ) x (Quotient.out (clockClassLoc f Δ x)) H
-end
-section
-variable {U : Type}
 noncomputable def clockClassQuot (f : U → ℝ) (Δ : ℝ) (x : U) : ℤ :=
   (clockClassRep_exists_quotient f Δ x).choose
-end
-section
-variable {U : Type}
 variable {ι A : Type} [Fintype ι] [Fintype A]
 noncomputable def concreteClockPadding (e : ι → ℝ) (Δ : ℝ) : ℕ :=
   Finset.univ.sup fun x : ι × ι => (clockClassQuot (concreteClockGapValue e) Δ x).natAbs
@@ -411,17 +381,11 @@ theorem clockClassRepresented (f : U → ℝ) (Δ : ℝ) (x : U) :
     f x = clockClassRep f Δ (clockClassLoc f Δ x) + (clockClassQuot f Δ x : ℝ)*Δ := by
   have H := (clockClassRep_exists_quotient f Δ x).choose_spec
   exact sub_eq_iff_eq_add.mp H |>.trans (add_comm _ _)
-end
-section
-variable {U : Type}
 theorem clockClassDistinct (f : U → ℝ) (Δ : ℝ) (a b : ClockCongruenceClass f Δ)
     (h : ∃ n : ℤ, clockClassRep f Δ a-clockClassRep f Δ b=(n:ℝ)*Δ) : a=b := by
   have H : Quotient.mk (clockCongruenceSetoid f Δ) (Quotient.out a) =
       Quotient.mk (clockCongruenceSetoid f Δ) (Quotient.out b) := Quotient.sound h
   exact (Quotient.out_eq a).symm.trans (H.trans (Quotient.out_eq b))
-end
-section
-variable {U : Type}
 variable {ι A : Type} [Fintype ι] [Fintype A]
 noncomputable def concreteClockGrid (e : ι → ℝ) (Δ : ℝ) :
     ClockGrid e Δ (ConcreteClockClasses e Δ) (concreteClockPadding e Δ) where
@@ -456,18 +420,8 @@ variable {ι A : Type} [Fintype ι] [Fintype A]
 variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
 def concreteTotalClockValue (Q : ClockGrid e Δ A M) : ((A × ι) ⊕ ι) → ℝ :=
   Sum.elim (fun x => Q.rep x.1 + e x.2) e
-end
-section
-variable {U : Type}
-variable {ι A : Type} [Fintype ι] [Fintype A]
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
 abbrev ConcreteTotalClockClasses (Q : ClockGrid e Δ A M) : Type :=
   ClockCongruenceClass (concreteTotalClockValue Q) Δ
-end
-section
-variable {U : Type}
-variable {ι A : Type} [Fintype ι] [Fintype A]
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
 noncomputable def concreteTotalClockGrid (Q : ClockGrid e Δ A M) :
     TotalClockGrid e Δ Q (ConcreteTotalClockClasses Q) where
   rep := clockClassRep (concreteTotalClockValue Q) Δ
@@ -512,25 +466,13 @@ section
 variable {ι A T : Type} [Fintype ι] [Fintype A]
 variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
 abbrev ClockPolyMatrix (ι A : Type) := A → ClockRow ι → ClockRow ι → ℂ[X]
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A]
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
 noncomputable def clockClearingTerm (B : ℕ) (q : ℤ) : ℂ[X] :=
   X^((B:ℤ)+q).toNat*(1-X)^((B:ℤ)-q).toNat
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A]
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
 noncomputable def clockClearedLHS (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
     (B : ℕ) (F : ClockPolyMatrix ι A) (τ : T) (i i' : ι) : ℂ[X] := by
   classical
   exact ∑ j, ∑ a, if P.outLoc a j=τ then
     clockClearingTerm B (P.outQuot a j) * F a (row i () () j) (row i' () () j) else 0
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A]
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
 noncomputable def clockClearingBound (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T) : ℕ :=
   max (Finset.univ.sup fun a : A × ι => (P.outQuot a.1 a.2).natAbs)
     (Finset.univ.sup fun i => (P.inQuot i).natAbs)
@@ -582,23 +524,11 @@ noncomputable def clockPencilResidual (r : ClockEquation ι T)
     (∑ a, clockPencilLift W v a (row x.1 () () x.2) (row y.1 () () y.2)) -
       C (((1/(4^M) : ℝ):ℂ) * J x y)*v clockScalarCoord -
       (X-C (1/((2:ℕ):ℂ)))*clockPencilTail v x y
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A] {s : A → ℕ}
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
-variable (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
-variable (J : Matrix (ι×ι) (ι×ι) ℂ) (W : ∀ a, Matrix (ClockRow ι) (Fin (s a)) ℂ)
 omit [Fintype ι] [Fintype A] in
 theorem clockSupportedPoly_add (v w : ClockPencilCoord ι A s → ℂ[X]) (a : A) :
     clockSupportedPoly (v+w) a = clockSupportedPoly v a + clockSupportedPoly w a := by
   ext i j
   simp [clockSupportedPoly,mul_add,Finset.sum_add_distrib]
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A] {s : A → ℕ}
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
-variable (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
-variable (J : Matrix (ι×ι) (ι×ι) ℂ) (W : ∀ a, Matrix (ClockRow ι) (Fin (s a)) ℂ)
 omit [Fintype ι] [Fintype A] in
 theorem clockSupportedPoly_smul (b : ℂ[X]) (v : ClockPencilCoord ι A s → ℂ[X]) (a : A) :
     clockSupportedPoly (b • v) a = b • clockSupportedPoly v a := by
@@ -606,41 +536,17 @@ theorem clockSupportedPoly_smul (b : ℂ[X]) (v : ClockPencilCoord ι A s → �
   intro i j
   simp only [clockSupportedPoly,Matrix.of_apply,Pi.smul_apply,smul_eq_mul,Matrix.smul_apply,Finset.mul_sum]
   exact Finset.sum_congr rfl (fun i _ => by ring)
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A] {s : A → ℕ}
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
-variable (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
-variable (J : Matrix (ι×ι) (ι×ι) ℂ) (W : ∀ a, Matrix (ClockRow ι) (Fin (s a)) ℂ)
 omit [Fintype ι] [Fintype A] in
 theorem clockPencilLift_add (v w : ClockPencilCoord ι A s → ℂ[X]) (a : A) :
     clockPencilLift W (v+w) a = clockPencilLift W v a + clockPencilLift W w a := by
   simp [clockPencilLift,clockSupportedPoly_add,matrixPolyLift,Matrix.mul_add,Matrix.add_mul] <;> rfl
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A] {s : A → ℕ}
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
-variable (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
-variable (J : Matrix (ι×ι) (ι×ι) ℂ) (W : ∀ a, Matrix (ClockRow ι) (Fin (s a)) ℂ)
 omit [Fintype ι] [Fintype A] in
 theorem clockPencilLift_smul (b : ℂ[X]) (v : ClockPencilCoord ι A s → ℂ[X]) (a : A) :
     clockPencilLift W (b • v) a = b • clockPencilLift W v a := by
   simp [clockPencilLift,clockSupportedPoly_smul,matrixPolyLift,Matrix.mul_smul,Matrix.smul_mul] <;> rfl
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A] {s : A → ℕ}
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
-variable (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
-variable (J : Matrix (ι×ι) (ι×ι) ℂ) (W : ∀ a, Matrix (ClockRow ι) (Fin (s a)) ℂ)
 theorem clock_ite_distrib {R : Type*} [AddZeroClass R] {p : Prop} [Decidable p] (x y : R) :
     (if p then x+y else 0)=(if p then x else 0)+(if p then y else 0) := by
   by_cases h : p <;> simp [h]
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A] {s : A → ℕ}
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
-variable (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
-variable (J : Matrix (ι×ι) (ι×ι) ℂ) (W : ∀ a, Matrix (ClockRow ι) (Fin (s a)) ℂ)
 theorem clockPencilResidual_add (r : ClockEquation ι T) (v w : ClockPencilCoord ι A s → ℂ[X]) :
     clockPencilResidual Q P J W r (v+w) = clockPencilResidual Q P J W r v +
       clockPencilResidual Q P J W r w := by
@@ -648,12 +554,6 @@ theorem clockPencilResidual_add (r : ClockEquation ι T) (v w : ClockPencilCoord
   rcases r with ⟨τ,i,i'⟩|⟨x,y⟩ <;>
     simp only [clockPencilResidual,clockPencilLift_add,clockPencilTail,clockClearedLHS,
       Pi.add_apply,mul_add,add_mul,clock_ite_distrib,Finset.sum_add_distrib] <;> ring
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A] {s : A → ℕ}
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
-variable (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
-variable (J : Matrix (ι×ι) (ι×ι) ℂ) (W : ∀ a, Matrix (ClockRow ι) (Fin (s a)) ℂ)
 theorem clockPencilResidual_smul (r : ClockEquation ι T) (b : ℂ[X]) (v : ClockPencilCoord ι A s → ℂ[X]) :
     clockPencilResidual Q P J W r (b • v) = b * clockPencilResidual Q P J W r v := by
   classical
@@ -662,23 +562,11 @@ theorem clockPencilResidual_smul (r : ClockEquation ι T) (b : ℂ[X]) (v : Cloc
     simp only [clockPencilResidual,clockPencilLift_smul,clockPencilTail,clockClearedLHS,
       Pi.smul_apply,smul_eq_mul,Finset.mul_sum,mul_sub,mul_add,mul_ite,mul_zero] <;>
     try simp only [H] <;> ring_nf
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A] {s : A → ℕ}
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
-variable (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
-variable (J : Matrix (ι×ι) (ι×ι) ℂ) (W : ∀ a, Matrix (ClockRow ι) (Fin (s a)) ℂ)
 noncomputable def clockPencilResidualLinear (r : ClockEquation ι T) :
     (ClockPencilCoord ι A s → ℂ[X]) →ₗ[ℂ[X]] ℂ[X] where
   toFun := clockPencilResidual Q P J W r
   map_add' v w := clockPencilResidual_add Q P J W r v w
   map_smul' a v := clockPencilResidual_smul Q P J W r a v
-end
-section
-variable {ι A T : Type} [Fintype ι] [Fintype A] {s : A → ℕ}
-variable {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
-variable (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
-variable (J : Matrix (ι×ι) (ι×ι) ℂ) (W : ∀ a, Matrix (ClockRow ι) (Fin (s a)) ℂ)
 noncomputable def clockPencilComplex (r : ClockEquation ι T) (k : ClockPencilCoord ι A s) : ℂ[X] := by
   classical
   exact clockPencilResidualLinear Q P J W r (Pi.single k 1)
@@ -718,9 +606,6 @@ section
 variable {I : Type} [Fintype I]
 noncomputable def endpointLeadingEntry (H : ℕ → Matrix I I ℂ) (d : I → ℕ) (i i' : I) : ℂ :=
   if d i=d i' then H (d i) i i' else 0
-end
-section
-variable {I : Type} [Fintype I]
 variable [DecidableEq I] in
 def bernsteinEndpointFlag (H : ℕ → Matrix I I ℂ) (D : ℕ) (U V : Matrix I I ℂ)
     (d : I → ℕ) : Prop :=
@@ -732,9 +617,6 @@ section
 variable {I : Type} [Fintype I]
 noncomputable def matrixPolyTaylor (F : Matrix I I ℂ[X]) (j : ℕ) : Matrix I I ℂ :=
   Matrix.of fun i i' => (F i i').coeff j
-end
-section
-variable {I : Type} [Fintype I]
 noncomputable def matrixPolyFlip (F : Matrix I I ℂ[X]) : Matrix I I ℂ[X] :=
   Matrix.of fun i i' => (F i i').comp (1-X)
 end
@@ -766,9 +648,6 @@ noncomputable def clockLocalPathBasis (k : ClockPencilCoord ι A s) (a : A) :
     Matrix (Fin (s a)) (Fin (s a)) ℂ := by
   classical
   exact hermitianPencil clockHermBasis (fun l => if k=clockBlockCoord a l then 1 else 0)
-end
-section
-variable {ι A : Type} [Fintype ι] [Fintype A] {s : A → ℕ}
 noncomputable def clockPathBasis (k : ClockPencilCoord ι A s) :
     Matrix (ClockPencilSupport A s) (ClockPencilSupport A s) ℂ := by
   classical
@@ -806,19 +685,59 @@ def CanonicalClockFiniteCoefficientTest (e : ι → ℝ) (J : Matrix (ι×ι) (�
 end
 end Vienna46
 namespace Vienna16.Palomar
+theorem copy_growth :
+    (∀ (m n : ℕ) (v : State m), energy v = 1 → 0 < n →
+      (n : ℝ) * Real.log (amplitudeOne v) ≤ prepCost (copies v n) ∧
+        prepCost (copies v n) ≤ (n : ℝ) * prepCost v) ∧
+    (∀ (m n : ℕ), prepCost (copies (zeroKet m) n) = 0) ∧
+    (∀ (m n : ℕ) (a : Bits m), (a ≠ fun _ => false) → 0 < n →
+      prepCost (copies (basis a) n) = Real.pi / 2) ∧
+    (∀ (m : ℕ) (v : State m), energy v = 1 →
+      (∃ p q : Bits m, p ≠ q ∧ v p ≠ 0 ∧ v q ≠ 0) →
+      0 < Real.log (amplitudeOne v) ∧
+      Real.log (amplitudeOne v) ≤ stateCopyRate v ∧ stateCopyRate v ≤ prepCost v ∧
+      (fun n : ℕ => prepCost (copies v n) - (n : ℝ) * stateCopyRate v)
+        =o[atTop] (fun n : ℕ => (n : ℝ))) := by
+  sorry
+theorem basis_ray_copy_cost (m n : ℕ) (a : Bits m) (z : ℂ)
+    (hz : ‖z‖ = 1) (hn : 0 < n) :
+    prepCost (copies (fun b => z * basis a b) n) =
+      if a = (fun _ => false) then 0 else Real.pi / 2 := by
+  sorry
+theorem nonbasis_growth {m : ℕ} (v : State m) (hv : energy v = 1)
+    (h : ¬ ∃ (a : Bits m) (z : ℂ), ‖z‖ = 1 ∧ v = fun b => z * basis a b) :
+      0 < Real.log (amplitudeOne v) ∧
+      Real.log (amplitudeOne v) ≤ stateCopyRate v ∧ stateCopyRate v ≤ prepCost v ∧
+      (fun n : ℕ => prepCost (copies v n) - (n : ℝ) * stateCopyRate v)
+        =o[atTop] (fun n : ℕ => (n : ℝ)) := by
+  sorry
+theorem no_common_growth_profile (f : ℕ → ℕ → ℝ → ℝ) :
+    ¬ ∀ (m : ℕ) (v : State m), energy v = 1 →
+      ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∃ N : ℕ, ∀ n ≥ N,
+        A * f n m (prepCost v) ≤ prepCost (copies v n) ∧
+        prepCost (copies v n) ≤ B * f n m (prepCost v) := by
+  sorry
+theorem exact_upper_envelope (c : ℝ) (hc : 0 ≤ c) (n : ℕ) (hn : 0 < n) :
+    sSup (costsAt n c) = (n : ℝ) * c := by
+  sorry
+theorem exact_lower_envelope (m n : ℕ) (v : State m) (hv : energy v = 1) :
+    (n : ℝ) * Real.arsinh
+      (min (prepCost v) |prepCost v - Real.pi / 2| / (Real.sqrt 2 * Real.pi))
+      ≤ prepCost (copies v n) := by
+  sorry
 theorem fixed_cost_interval :
     (∀ c : ℝ, 0 < c → ∃ a : ℝ, a < c ∧
-      (Real.pi/2 ≤ c → a = Real.log (1+Real.exp c-Real.exp (Real.pi/2))) ∧
+      (Real.pi/2 ≤ c → a = Real.log (1 + Real.exp c - Real.exp (Real.pi/2))) ∧
       ∀ x ∈ Set.Ioo a c, RatesOnLargeRegisters c x) ∧
     (∀ x ∈ Set.Ico (0 : ℝ) (Real.pi/2), RatesOnLargeRegisters (Real.pi/2) x) ∧
     closure (ratesAtCost (Real.pi/2)) = Set.Icc 0 (Real.pi/2) := by
   sorry
 theorem fixed_register_separation :
-    ∀ c ≥ (20000:ℝ),
+    ∃ A B c₀ : ℝ, 0 < A ∧ 0 < B ∧ 0 < c₀ ∧ ∀ c ≥ c₀,
       (∃ φ ψ : State (Nat.ceil (c^2)), energy φ = 1 ∧ energy ψ = 1 ∧
-        prepCost φ = c ∧ prepCost ψ = c ∧ c-1 ≤ stateCopyRate φ ∧
-        stateCopyRate ψ ≤ separationRateCoefficient (aksComparatorConstant:ℝ)*(Real.log c)^2) ∧
-      ∀ x, separationRateCoefficient (aksComparatorConstant:ℝ)*(Real.log c)^2 < x → x < c-2 →
+        prepCost φ = c ∧ prepCost ψ = c ∧ c - 1 ≤ stateCopyRate φ ∧
+        stateCopyRate ψ ≤ A * (Real.log c)^2) ∧
+      ∀ x ∈ Set.Ioo (A * (Real.log c)^2) (c - B),
         ∃ v : State (Nat.ceil (c^2)), energy v = 1 ∧ prepCost v = c ∧ stateCopyRate v = x := by
   sorry
 end Vienna16.Palomar
@@ -845,4 +764,38 @@ theorem extreme_thermal_endpoint
       EndpointNewtonFiniteTest (extremeEndpointSignedTable β (eigenbasisTable a)
         (extremeRankEnergyTable G₀.family S₀)) := by
   sorry
+section
+variable {κ ε : Type} [Fintype κ] [Fintype ε] [Nonempty ε]
+theorem fixed_clock_work_and_endpoints (T : ThermalTarget ι κ)
+    (a : ε → ℝ) (u : κ → ε → ℂ) (hu : T.clockOverlap = spectralOverlap a u)
+    (β : ℝ) (hβ : 0 < β) :
+    ({c | PhysicalBudget T a β c}.Nonempty ↔ {t | ThermalRatio T a β t}.Nonempty) ∧
+    ({t | ThermalRatio T a β t}.Nonempty →
+      sInf {c | PhysicalBudget T a β c} = max 1 (sInf {t | ThermalRatio T a β t})) ∧
+    (PhysicalBudget T a β 1 ↔
+      ∃ (η : Type) (_ : Fintype η) (_ : Nonempty η) (d : GramData ι κ η)
+        (G : GramFamily ι κ η) (S : Finset ℝ),
+        T.matches d ∧ d.auxiliaryWeight = gibbsPopulation β d.auxiliaryEnergy ∧
+        (∀ z ∉ S, G z = 0) ∧ (∀ z, (G z).PosSemidef) ∧
+        IsometryEquation d G ∧ outputChoi d S G = d.choi ∧
+        ∀ z, (G z).rank ≤ jointEnvDim a d.auxiliaryEnergy z) ∧
+    (∀ c, {t | ThermalRatio T a β t}.Nonempty →
+      c = sInf {b | PhysicalBudget T a β b} → 1 < c →
+      (PhysicalBudget T a β c ↔ ThermalSaturated T a β c)) ∧
+    (∀ c, {t | ThermalRatio T a β t}.Nonempty →
+      sInf {b | PhysicalBudget T a β b} < c → PhysicalBudget T a β c) := by
+  sorry
+theorem extreme_fixed_clock_work (T : ThermalTarget ι κ)
+    (a : ε → ℝ) (u : κ → ε → ℂ) (hu : T.clockOverlap = spectralOverlap a u)
+    (β : ℝ) (hβ : 0 < β) (hExt : ClockChoiExtreme T.choi)
+    (hκ : ∀ l, 0 < T.clockWeight l) :
+    ((∃ c, PhysicalBudget T a β c) ↔
+      ∃ S dim, Nonempty (GramCertificate T.unitData S dim)) ∧
+    (∀ S S' dim dim' (G : GramCertificate T.unitData S dim)
+      (G' : GramCertificate T.unitData S' dim'), G.family = G'.family) ∧
+    (∀ S dim (G : GramCertificate T.unitData S dim),
+      sInf {c | PhysicalBudget T a β c} =
+        max 1 (gramRankPartition β G.family S / partition β (eigenbasisTable a))) := by
+  sorry
+end
 end Vienna46.Palomar
