@@ -107,7 +107,7 @@ theorem fixed_clock_work_and_endpoints (T : ThermalTarget ι κ)
       ∃ (η : Type) (_ : Fintype η) (_ : Nonempty η) (d : GramData ι κ η)
         (G : GramFamily ι κ η) (S : Finset ℝ),
         T.matches d ∧ d.auxiliaryWeight = gibbsPopulation β d.auxiliaryEnergy ∧
-        (∀ z ∉ S, G z = 0) ∧ (∀ z, (G z).PosSemidef) ∧
+        (∀ z, ¬ @Membership.mem ℝ (Finset ℝ) SetLike.instMembership S z → G z = 0) ∧ (∀ z, (G z).PosSemidef) ∧
         IsometryEquation d G ∧ outputChoi d S G = d.choi ∧
         ∀ z, (G z).rank ≤ jointEnvDim a d.auxiliaryEnergy z) ∧
     (∀ c, {t | ThermalRatio T a β t}.Nonempty →
