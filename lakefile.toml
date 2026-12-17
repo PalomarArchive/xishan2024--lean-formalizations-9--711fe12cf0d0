@@ -33,6 +33,11 @@ globs = ["POLY.+"]
 name = "TauCeti"
 globs = ["TauCeti.+"]
 
+[[lean_lib]]
+name = "MIPRE"
+globs = ["MIPRE.+"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
