@@ -1,4 +1,5 @@
 module
+public import Vienna46.ClockMinimum
 public import Vienna16.Manuscript
 public import Vienna46.ManuscriptFixedClock
 public import Vienna46.ClockGapClassification
@@ -128,3 +129,22 @@ theorem extreme_fixed_clock_work (T : ThermalTarget ι κ)
 end
 end Vienna46.Palomar
 
+
+namespace Vienna46.Palomar
+theorem fixed_gap_minimum :
+    ∃ solve : ∀ {ι A T : Type} [FinEnum ι] [FinEnum A] [FinEnum T]
+      (G : ClockCopyGridData ι A T) (M : ℕ) (dJ : ClockChoiCode ι), G.Valid M dJ → Option ℕ,
+    ∀ {ι A T : Type} [FinEnum ι] [FinEnum A] [FinEnum T]
+      {e : ι → ℝ} {Δ : ℝ} {M : ℕ} (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
+      (hΔ : 0 < Δ) (J : Matrix (ι×ι) (ι×ι) ℂ),
+      (∀ b x y, IsAlgebraic ℚ (clockRealPart b (J x y))) →
+      (∃ dJ : ClockChoiCode ι, dJ.Represents J) ∧
+      ∀ (dJ : ClockChoiCode ι) (hJ : dJ.Represents J),
+        let ans := solve (.ofGrid Q P) M dJ ⟨e,Δ,Q,P,J,hΔ,rfl,hJ⟩
+        (ans = none ↔ ∀ n, ¬ PlusClockFeasible e J n Δ) ∧
+          ∀ n, ans = some n ↔ PlusClockFeasible e J n Δ ∧
+            ∀ m < n, ¬ PlusClockFeasible e J m Δ := by
+  refine ⟨fun G M dJ hv => clockMinimum G M dJ hv, ?_⟩
+  intro ι A T _ _ _ e Δ M Q P hΔ J h
+  exact fixedGap_algebraic_minimum Q P hΔ J h
+end Vienna46.Palomar

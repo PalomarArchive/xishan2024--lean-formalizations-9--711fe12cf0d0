@@ -1,4 +1,6 @@
 module
+public import Mathlib.Data.FinEnum
+public import Mathlib.RingTheory.Localization.Integral
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
@@ -798,4 +800,61 @@ theorem extreme_fixed_clock_work (T : ThermalTarget ι κ)
         max 1 (gramRankPartition β G.family S / partition β (eigenbasisTable a))) := by
   sorry
 end
+end Vienna46.Palomar
+
+namespace Vienna46
+def clockRealPart (b : Bool) (z : ℂ) : ℝ := if b then z.im else z.re
+structure AlgebraicRootCode where
+  polynomial : Polynomial ℤ
+  lo : ℚ
+  hi : ℚ
+
+def AlgebraicRootCode.Accepts (d : AlgebraicRootCode) (x : ℝ) : Prop :=
+  (d.lo : ℝ) < x ∧ x < (d.hi : ℝ) ∧ Polynomial.eval₂ (Int.castRingHom ℝ) x d.polynomial = 0
+structure ClockRootListCode where
+  coeffs : List ℤ
+  lo : ℚ
+  hi : ℚ
+
+noncomputable def ClockRootListCode.polynomialOf : List ℤ → Polynomial ℤ
+  | [] => 0
+  | c :: cs => Polynomial.C c + Polynomial.X * polynomialOf cs
+
+noncomputable def ClockRootListCode.meaning (d : ClockRootListCode) : AlgebraicRootCode :=
+  ⟨polynomialOf d.coeffs,d.lo,d.hi⟩
+abbrev ClockChoiCode (ι : Type) := Bool → (ι × ι) → (ι × ι) → ClockRootListCode
+
+def ClockChoiCode.Represents {ι : Type} (dJ : ClockChoiCode ι) (J : Matrix (ι×ι) (ι×ι) ℂ) : Prop :=
+  ∀ b x y u, (dJ b x y).meaning.Accepts u ↔ u = clockRealPart b (J x y)
+structure ClockCopyGridData (ι A T : Type) where
+  outLoc : A → ι → T
+  outQuot : A → ι → ℤ
+  inLoc : ι → T
+  inQuot : ι → ℤ
+section
+variable {ι A T : Type} {e : ι → ℝ} {Δ : ℝ} {M : ℕ}
+def ClockCopyGridData.ofGrid (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T) :
+    ClockCopyGridData ι A T :=
+  ⟨P.outLoc,P.outQuot,P.inLoc,P.inQuot⟩
+def ClockCopyGridData.Valid (G : ClockCopyGridData ι A T) (M : ℕ) (dJ : ClockChoiCode ι) : Prop :=
+  ∃ (e : ι → ℝ) (Δ : ℝ) (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
+    (J : Matrix (ι×ι) (ι×ι) ℂ), 0 < Δ ∧ G = .ofGrid Q P ∧ dJ.Represents J
+end
+end Vienna46
+
+namespace Vienna46.Palomar
+theorem fixed_gap_minimum :
+    ∃ solve : ∀ {ι A T : Type} [FinEnum ι] [FinEnum A] [FinEnum T]
+      (G : ClockCopyGridData ι A T) (M : ℕ) (dJ : ClockChoiCode ι), G.Valid M dJ → Option ℕ,
+    ∀ {ι A T : Type} [FinEnum ι] [FinEnum A] [FinEnum T]
+      {e : ι → ℝ} {Δ : ℝ} {M : ℕ} (Q : ClockGrid e Δ A M) (P : TotalClockGrid e Δ Q T)
+      (hΔ : 0 < Δ) (J : Matrix (ι×ι) (ι×ι) ℂ),
+      (∀ b x y, IsAlgebraic ℚ (clockRealPart b (J x y))) →
+      (∃ dJ : ClockChoiCode ι, dJ.Represents J) ∧
+      ∀ (dJ : ClockChoiCode ι) (hJ : dJ.Represents J),
+        let ans := solve (.ofGrid Q P) M dJ ⟨e,Δ,Q,P,J,hΔ,rfl,hJ⟩
+        (ans = none ↔ ∀ n, ¬ PlusClockFeasible e J n Δ) ∧
+          ∀ n, ans = some n ↔ PlusClockFeasible e J n Δ ∧
+            ∀ m < n, ¬ PlusClockFeasible e J m Δ := by
+  sorry
 end Vienna46.Palomar
