@@ -39,4 +39,4 @@ automation:
       framework: ChatGPT
       tool_setup: The formalization used Lean and Mathlib. AI helped translate source material into Lean.
 review:
-  status: "unchecked"
+  status: "maintainer-reviewed"
