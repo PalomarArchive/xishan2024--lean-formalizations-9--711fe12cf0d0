@@ -4,6 +4,8 @@ project:
   description: >-
     Exact Pauli-rotation preparation costs realize an interval of asymptotic tensor-power rates at fixed one-copy cost. For sufficiently large one-copy preparation cost c, normalized states on ⌈c²⌉ qubits with that same cost can have distinct asymptotic preparation rates, as shown by explicit bounds using an AKS sorting network.
     For canonical plus-state clocks, fixed-gap feasibility is equivalent to a bounded finite coefficient condition, and arbitrary positive-gap feasibility is classified by the required gap group and its generator test. For extreme channels admitting a single-level Gram certificate under the stated thermal-model hypotheses, optimal work is attained if and only if the signed energy table satisfies a finite Newton-face positivity criterion.
+    For a fixed positive gap, we determine the least feasible number of equal-superposition qubit clock copies, or determine that no finite number suffices. We give the work infimum and attainment conditions for a fixed clock.
+    With no clock, zero system Hamiltonian, and inverse temperature β = 1, there is no uniform algorithm over variable-dimensional positive-definite rational Schur channels to approximate the work infimum to arbitrary prescribed accuracy, decide whether zero work is attainable, or decide whether the work infimum is zero.
   authors: ["Yu-Xuan Zhang"]
   license: MIT
   responsible_maintainers: ["Yu-Xuan Zhang"]
@@ -36,7 +38,8 @@ automation:
   methods:
     - method: agent
       framework: ChatGPT
-      tool_setup: The formalization used Lean and Mathlib. AI’s role was to help translate the source material into Lean.
+      tool_setup: The formalization used Lean and Mathlib. AI’s role was to help translate the source material into Lean. The maintainer personally checked the resulting code.
       prompting_notes: Mathematical scope and source interpretation were guided by the maintainer.
 review:
   status: "maintainer-reviewed"
+  notes: The maintainer reviewed the resulting Lean code.
